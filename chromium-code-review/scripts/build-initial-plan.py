@@ -374,7 +374,7 @@ def main() -> int:
         if work_id == "HOL":
             if (review_dir / "mechanical-leads.md").is_file():
                 assigned_extras.append(
-                    f"- `{review_dir / 'mechanical-leads.md'}` (close the commit-message, formatter, non-ASCII, `auto`, compile-time-string-constant, test-assertion, and test-include lead sections)"
+                    f"- `{review_dir / 'mechanical-leads.md'}` (close the commit-message, formatter, non-ASCII, `auto`, argument-comment, compile-time-string-constant, test-assertion, and test-include lead sections)"
                 )
             if (review_dir / "context.md").is_file():
                 assigned_extras.append(

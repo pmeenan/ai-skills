@@ -819,6 +819,12 @@ dropping them from an otherwise-LGTM review.
   the right-hand side is a call whose return type a reader cannot see — in
   particular smart/weak pointers, `std::optional`, `base::expected`, or
   containers returned from helpers — request the explicit type.
+- Verify added C++/Objective-C++ `/*param=*/` argument comments (listed in
+  `mechanical-leads.md` under `Added C++ argument comments`) against the
+  callee's declaration in scope at the call site. Any comment whose name does
+  not match the declared parameter name verbatim (unnamed parameters are
+  allowed) fails Chromium's `bugprone-argument-comment` clang-tidy check and
+  must be filed as a candidate.
 - For comments on base classes, shared interfaces, and other foundational
   APIs, check that the contract is phrased in the layer's own terms. A base
   interface comment that names one current downstream consumer ("until the

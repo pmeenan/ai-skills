@@ -19,4 +19,4 @@ preamble, so its rules travel with every section.
 | Security And Trust Boundaries | security-and-trust-boundaries.md | 42 |
 | Contracts And API Shape | contracts-and-api-shape.md | 117 |
 | Tests As Specifications | tests-as-specifications.md | 102 |
-| Changed-Lines Polish | changed-lines-polish.md | 191 |
+| Changed-Lines Polish | changed-lines-polish.md | 203 |

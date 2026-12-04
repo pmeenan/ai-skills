@@ -234,6 +234,11 @@ grep -E '(^|[^A-Za-z0-9_])auto[[:space:]]*[*&]*[[:space:]]+[A-Za-z_][A-Za-z0-9_]
   > "$SCAN_OUT" || true
 emit_file "$SCAN_OUT"
 
+section "Added C++ argument comments (verify /*param=*/ matches callee declaration for bugprone-argument-comment)"
+echo "Lead only: clang-tidy's bugprone-argument-comment flags any /*name=*/ comment that does not match the callee's declared parameter name (unnamed parameters are allowed). Verify each hit against the callee's declaration."
+echo
+optional_scan grep -E '/\*[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*\*/' "$ADDED_CC"
+
 section "Error-to-success coercion leads (verify predicates cannot be true on error paths)"
 echo "Whenever added code overrides or maps an error/status variable to OK/kSuccess/0 based on a completion predicate, verify (1) the predicate cannot become true on parse/validation/reset error paths and (2) stored operation/stream/session error codes are explicitly clean."
 echo

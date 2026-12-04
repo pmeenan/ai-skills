@@ -140,6 +140,7 @@ class HolisticInitialPlanTests(unittest.TestCase):
             "  std::vector<int> v;\n"
             "  auto w = MakeThing();\n"
             "  auto u = std::make_unique<int>(1);\n"
+            "  Foo(/*wrong_flag=*/true, /*error=*/0);\n"
             "  EXPECT_TRUE(v.empty());\n"
             "  EXPECT_EQ(v.size(), 0u);\n"
             "  EXPECT_THAT(v, testing::IsEmpty());\n"
@@ -224,6 +225,8 @@ class HolisticInitialPlanTests(unittest.TestCase):
         auto_section = out.split("## Added auto declarations", 1)[1].split("\n## ", 1)[0]
         self.assertIn("auto w = MakeThing()", auto_section)
         self.assertNotIn("std::make_unique<int>", auto_section)
+        arg_comment_section = out.split("## Added C++ argument comments", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Foo(/*wrong_flag=*/true, /*error=*/0);", arg_comment_section)
         coercion_section = out.split("## Error-to-success coercion leads", 1)[1].split("\n## ", 1)[0]
         self.assertIn("is_done ? OK : error", coercion_section)
         const_section = out.split("## Compile-time string constants and strlen leads", 1)[1].split("\n## ", 1)[0]
