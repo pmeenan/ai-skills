@@ -354,6 +354,259 @@ class InternalCodeReviewTests(unittest.TestCase):
         vrd.validate_plan(review_dir, {}, plan_rows_with_icr, True, rep2)
         self.assertEqual(rep2.errors, [])
 
+    def test_extra_rule_configs_from_dot_agents_in_detached_worktree(self) -> None:
+        self._create_fake_experimental_skill()
+
+        # Create an external KB directory completely outside the git checkout.
+        ext_root = self.tmpdir / "external-kb"
+        ext_rules = ext_root / "rules" / "subsystem"
+        ext_rules.mkdir(parents=True)
+        (ext_rules / "content-hit.md").write_text(
+            "---\n"
+            "name: subsystem/content-hit\n"
+            "severity: should_fix\n"
+            "---\n\n"
+            "**Rule.** Check return value of MagicDangerCall.\n",
+            encoding="utf-8",
+        )
+        (ext_rules / "path-hit.md").write_text(
+            "---\n"
+            "name: subsystem/path-hit\n"
+            "severity: nit\n"
+            "---\n\n"
+            "**Rule.** Keep subsystem headers tidy.\n",
+            encoding="utf-8",
+        )
+        (ext_rules / "excluded.md").write_text(
+            "---\n"
+            "name: subsystem/excluded\n"
+            "severity: nit\n"
+            "---\n\n"
+            "**Rule.** Excluded by path_expression_exclusion.\n",
+            encoding="utf-8",
+        )
+        (ext_rules / "bad-re2-only.md").write_text(
+            "---\n"
+            "name: subsystem/bad-re2-only\n"
+            "severity: nit\n"
+            "---\n\n"
+            "**Rule.** Should not match when its only content_pattern fails to compile.\n",
+            encoding="utf-8",
+        )
+        ext_skill_dir = ext_root / "rules" / "skills" / "demo"
+        ext_skill_dir.mkdir(parents=True)
+        (ext_skill_dir / "SKILL.md").write_text(
+            "---\nname: demo-skill\n---\n# Demo Skill\n",
+            encoding="utf-8",
+        )
+
+        ext_textproto = ext_root / "extra.textproto"
+        ext_textproto.write_text(
+            'capability_groups {\n'
+            '  path_expression: "net/.*\\\\.cc"\n'
+            '  content_patterns: "\\\\bMagicDangerCall\\\\b"\n'
+            '  rules: "subsystem/content-hit.md"\n'
+            '  review_capability_skills: "skills/demo/SKILL.md"\n'
+            '}\n'
+            'capability_groups {\n'
+            '  path_expression: "net/.*\\\\.cc"\n'
+            '  rules: "subsystem/path-hit.md"\n'
+            '}\n'
+            'capability_groups {\n'
+            '  path_expression: "net/.*\\\\.cc"\n'
+            '  path_expression_exclusion: "net/foo\\\\.cc"\n'
+            '  rules: "subsystem/excluded.md"\n'
+            '}\n'
+            'capability_groups {\n'
+            '  path_expression: "net/.*\\\\.cc"\n'
+            '  content_patterns: "\\\\x{fffd}"\n'
+            '  rules: "subsystem/bad-re2-only.md"\n'
+            '}\n',
+            encoding="utf-8",
+        )
+
+        # Place local config only in main checkout `.agents/` (not tracked in git).
+        dot_agents = self.repo / ".agents"
+        dot_agents.mkdir(exist_ok=True)
+        (dot_agents / "chromium-code-review.json").write_text(
+            json.dumps(
+                {
+                    "extra_rule_configs": [
+                        {
+                            "name": "extra-kb",
+                            "config_path": str(ext_textproto),
+                            "rules_root": str(ext_root / "rules"),
+                        },
+                        {
+                            "name": "missing-ignored",
+                            "config_path": str(self.tmpdir / "does-not-exist.textproto"),
+                            "rules_root": str(ext_root / "rules"),
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        # Run against a detached git worktree (which lacks untracked `.agents/`).
+        worktree = self.tmpdir / "wt"
+        subprocess.run(
+            ["git", "-C", str(self.repo), "worktree", "add", "--detach", str(worktree), self.rev_sha],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        try:
+            out_md = self.tmpdir / "caps-extra.md"
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    str(RESOLVE_SCRIPT),
+                    str(worktree),
+                    "--base",
+                    self.parent_sha,
+                    "--revision",
+                    self.rev_sha,
+                    "--output",
+                    str(out_md),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            meta = json.loads(res.stdout)
+            self.assertTrue(meta["available"])
+            self.assertEqual(meta["matched_extra_rule_count"], 2)
+            self.assertEqual(meta["extra_rule_config_names"], ["extra-kb"])
+            self.assertEqual(meta["matched_skill_count"], 1)
+
+            caps_text = out_md.read_text(encoding="utf-8")
+            self.assertIn("Extra Configured Rules: `extra-kb`", caps_text)
+            self.assertIn(f"- Base directory for rules: `{ext_root / 'rules'}`", caps_text)
+            self.assertIn("`subsystem/content-hit.md`", caps_text)
+            self.assertIn("`subsystem/path-hit.md`", caps_text)
+            self.assertLess(
+                caps_text.index("`subsystem/content-hit.md`"),
+                caps_text.index("`subsystem/path-hit.md`"),
+            )
+            self.assertNotIn("subsystem/excluded.md", caps_text)
+            self.assertNotIn("subsystem/bad-re2-only.md", caps_text)
+            self.assertIn("Demo Skill", caps_text)
+
+            # Verify CHROMIUM_REVIEW_CONFIG=off disables local `.agents/` config.
+            out_disabled = self.tmpdir / "caps-disabled.md"
+            env = dict(os.environ)
+            env["CHROMIUM_REVIEW_CONFIG"] = "off"
+            res_off = subprocess.run(
+                [
+                    sys.executable,
+                    str(RESOLVE_SCRIPT),
+                    str(worktree),
+                    "--base",
+                    self.parent_sha,
+                    "--revision",
+                    self.rev_sha,
+                    "--output",
+                    str(out_disabled),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            meta_off = json.loads(res_off.stdout)
+            self.assertEqual(meta_off["matched_extra_rule_count"], 0)
+            self.assertEqual(meta_off["extra_rule_config_names"], [])
+        finally:
+            subprocess.run(
+                ["git", "-C", str(self.repo), "worktree", "remove", "--force", str(worktree)],
+                check=False,
+                capture_output=True,
+            )
+
+    def test_extra_rule_configs_full_mode_and_malformed_config(self) -> None:
+        self._create_fake_experimental_skill()
+        ext_root = self.tmpdir / "ext-full"
+        (ext_root / "rules").mkdir(parents=True)
+        (ext_root / "rules" / "strict.md").write_text(
+            "---\nname: ext/strict\nseverity: blocking\n---\n\n**Rule.** Always check errors.\n",
+            encoding="utf-8",
+        )
+        ext_tp = ext_root / "strict.textproto"
+        ext_tp.write_text(
+            'capability_groups {\n'
+            '  path_expression: "net/.*\\\\.cc"\n'
+            '  rules: "strict.md"\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        cfg_file = self.tmpdir / "custom-config.json"
+        cfg_file.write_text(
+            json.dumps(
+                {
+                    "extra_rule_configs": [
+                        {
+                            "name": "strict-set",
+                            "config_path": "ext-full/strict.textproto",
+                            "rules_root": "ext-full/rules",
+                            "mode": "full",
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        out_md = self.tmpdir / "caps-full.md"
+        env = dict(os.environ)
+        env["CHROMIUM_REVIEW_CONFIG"] = str(cfg_file)
+        res = subprocess.run(
+            [
+                sys.executable,
+                str(RESOLVE_SCRIPT),
+                str(self.repo),
+                "--base",
+                self.parent_sha,
+                "--revision",
+                self.rev_sha,
+                "--output",
+                str(out_md),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        meta = json.loads(res.stdout)
+        self.assertEqual(meta["matched_content_rule_count"], 2)
+        self.assertEqual(meta["matched_extra_rule_count"], 0)
+        self.assertIn("Always check errors.", out_md.read_text(encoding="utf-8"))
+
+        # Malformed JSON config must fail open without breaking resolution.
+        bad_cfg = self.tmpdir / "bad.json"
+        bad_cfg.write_text("{not-valid-json", encoding="utf-8")
+        env["CHROMIUM_REVIEW_CONFIG"] = str(bad_cfg)
+        out_bad = self.tmpdir / "caps-bad.md"
+        res_bad = subprocess.run(
+            [
+                sys.executable,
+                str(RESOLVE_SCRIPT),
+                str(self.repo),
+                "--base",
+                self.parent_sha,
+                "--revision",
+                self.rev_sha,
+                "--output",
+                str(out_bad),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        meta_bad = json.loads(res_bad.stdout)
+        self.assertTrue(meta_bad["available"])
+        self.assertEqual(meta_bad["matched_extra_rule_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

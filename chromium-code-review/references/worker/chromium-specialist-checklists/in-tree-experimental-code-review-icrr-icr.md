@@ -25,9 +25,10 @@ threads:
      `safety_and_security.md`, `style_and_readability.md`,
      `testing_metrics_and_compliance.md`), all
      content-matched and directory-matched `DIR_METADATA` / `COMMON_METADATA`
-     `agentic_review` rules and domain skills in full, and a compact summary
-     index of path-matched general rules under
-     `agents/knowledge_base/rules/general/`.
+     `agentic_review` rules and domain skills in full, and compact summary
+     indexes of path-matched general rules under
+     `agents/knowledge_base/rules/general/` plus any locally configured extra
+     rule bundles from `.agents/chromium-code-review.json`.
   2. Read `<review-dir>/packets/ICR-code.md` first, then inspect any additional
      files in the pinned `<worktree>` using explicit two-dot
      `git -C <worktree> diff <parent-sha> <sha>` (never `origin/main...HEAD`).
