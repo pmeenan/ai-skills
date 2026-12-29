@@ -1,16 +1,24 @@
 ---
 name: chromium-issue
 description: >-
-  Retrieve the details of a public Chromium issue from issues.chromium.org
-  (Google's Buganizer) given an issue number or URL. Use this whenever the user
-  mentions a Chromium issue or bug by number, pastes an issues.chromium.org or
-  crbug.com link, or asks to look up, summarize, or check the status of a
-  Chromium bug — even if they don't explicitly ask for a "lookup". Fetches
-  title, status, priority, severity, component, people, dates, linked CLs, and
-  the full description without needing any authentication.
+  Fallback fetcher for a single public Chromium issue from issues.chromium.org
+  (Google's Buganizer) without authentication. Returns metadata, linked CLs,
+  and the initial description only (no follow-up comments or search). Use only
+  when no authenticated issue-tracker tool (e.g., Buganizer MCP or CLI) and no
+  comment-capable fetcher (such as Chromium's in-repo agents/skills/crbug) are
+  available, and you need to look up or check a public Chromium bug by number
+  or URL. Don't use for bug triage or root-cause investigation; use
+  chromium-issue-investigation instead.
 ---
 
 # Chromium issue lookup
+
+> **When to prefer another tool:** If an authenticated issue-tracker tool (e.g.,
+> Buganizer MCP or CLI) is available, use it instead. Inside a Chromium
+> checkout, prefer `agents/skills/crbug` when present because it also fetches
+> follow-up comments, attachment metadata, and legacy Monorail IDs. For
+> investigating or triaging a bug, use `chromium-issue-investigation` (which
+> falls back to this skill automatically when needed).
 
 The Chromium issue tracker at `issues.chromium.org` (a public Buganizer
 instance) has **no public REST API** — the official Google Issue Tracker API is

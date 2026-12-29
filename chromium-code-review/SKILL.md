@@ -840,14 +840,21 @@ in chat or as a user-facing artifact outside `⟨review-dir⟩`:
   which does not have the reviewed patchset checked out and will have wrong line
   numbers) or into the temporary codereview worktree. Keep all code references
   as repo-relative `path:line`.
-- **Keep user-facing output concise and free of pipeline jargon.** Strip
+- **Keep user-facing output concise, free of pipeline jargon, and copy-paste-ready for Gerrit.** Strip
   internal gate-accounting fields (`- Draft revision:`, `Synthesis item`, `Fix
   status`, `Suggested edit: omitted — ...`, `Rows`, severity anchor/delta
   boilerplate), internal worker/row IDs (`GAI`, `GSS`, `V001`, `RC001`, `RF001`,
   `F001`, `ORC-1`), and the raw `plan.md` roster table. Omit empty sections
   (`Prior Review Follow-Up: none`, `Positives: none`, `Questions: none`), do not
   repeat findings three times across sections, and keep Gerrit inline comments
-  concise (1–3 sentences with the verbatim quoted line).
+  concise (1–3 sentences with the verbatim quoted line). In the Gerrit-ready
+  comments section presented to the user, omit pre-existing issues completely
+  (both inline comments and mentions in the main comment — keep pre-existing
+  follow-ups in the review summary only) and wrap the main comment and each
+  inline comment in its own separate fenced `markdown` code block under its
+  `path:line` heading (using a 4-backtick outer fence whenever the comment
+  contains a triple-backtick `suggestion` block) so each comment can be
+  copy-pasted directly into Gerrit.
 
 After the delivery gate passes, run `scripts/report-review-costs.py
 ⟨review-dir⟩` and append its one-line summary to `progress.md`. The report is

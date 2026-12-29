@@ -170,6 +170,13 @@ user-facing artifact outside `<review-dir>`:
   `Positives: none`, `Questions: none`); avoid repeating the same findings
   across multiple sections; and keep Gerrit inline comments concise (1–3
   sentences).
+- In the user-facing Gerrit-ready comments section, omit pre-existing issues
+  entirely (neither inline comments nor mentions in the main comment; keep
+  pre-existing follow-ups in the review summary only) and wrap the main comment
+  and each inline comment in its own separate fenced `markdown` code block under
+  its `path:line` heading (using a 4-backtick outer fence whenever the comment
+  includes a triple-backtick `suggestion` block) so the reviewer can copy/paste
+  each comment directly at its line in Gerrit.
 
 After final artifacts are read, run `scripts/worktree-lease.py release
 <review-dir> "review complete"` for every pin owned by the review. This is the

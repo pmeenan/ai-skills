@@ -443,10 +443,13 @@ asks for a short summary only, following the Verdict Alignment And Gerrit
 Output Rules section of `references/verification-and-fixes.md`:
 
 - **Main body (`## Main comment` / `## Patchset-Level Comment`):** brief
-  landing-readiness summary, blockers (`P1`/`P2`) vs optional polish (`P3`),
-  any non-blocking **Launch-Gate Note** for explicit `TODO`-deferred or
-  default-off pre-launch requirements (such as quota/eviction on a default-off
-  feature), and prior review status. On Round 2+ follow-up reviews
+  landing-readiness summary covering CL-introduced blockers (`P1`/`P2`) vs
+  optional polish (`P3`), any non-blocking **Launch-Gate Note** for explicit
+  `TODO`-deferred or default-off pre-launch requirements (such as
+  quota/eviction on a default-off feature), and prior review status. Omit
+  pre-existing codebase issues from `gerrit-comments.md` (both inline comments
+  and main-comment mentions — keep pre-existing follow-ups in `draft-review.md`
+  only). On Round 2+ follow-up reviews
   (`same_reviewer_followup: true`), keep `## Main comment` to 1–3 concise,
   natural sentences plus any `[Reviewer decision on thread <id>: Option A ... /
   Option B ...]` placeholder or brief **Launch-Gate Note** — keep exhaustive
@@ -497,7 +500,12 @@ internal gate-accounting fields (`- **Synthesis item:**`, `- **Fix status:**`,
 `- **Suggested edit:** omitted — ...`, `- **Rows:**`, severity anchor/delta
 parentheticals, and the raw `plan.md` roster table) so the user receives a clean
 engineering review while `REVIEW_DIR/draft-review.md` retains the full
-machine-validated audit trail.
+machine-validated audit trail. Present the Gerrit-ready comments section without
+pre-existing issues (keeping pre-existing follow-ups in the review summary only)
+and put the main comment and each inline comment in its own separate fenced
+`markdown` code block under its `path:line` heading (using a 4-backtick outer
+fence when the comment contains a triple-backtick `suggestion` block) so each
+comment can be copy-pasted directly into Gerrit.
 
 `comments.json` is a map from path to CommentInfo arrays, not a globally
 ordered list. Thread targeting uses the normalized
